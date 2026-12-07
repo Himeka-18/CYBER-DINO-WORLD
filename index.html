@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CYBER DINO WORLD</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 1. フルスクリーン・ワールドマップ画面 -->
+    <div id="homeScreen" class="screen">
+      <svg id="worldMapSvg" class="world-map-svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice"></svg>
+
+      <!-- 上部ヘッダー -->
+      <header class="map-header">
+        <div class="title-group">
+          <span class="sub-title">ENDLESS NEON RUNNER</span>
+          <h1 class="neon-title">CYBER DINO WORLD</h1>
+        </div>
+
+        <div class="header-actions">
+          <!-- 累計走行距離バッジ -->
+          <div class="stat-pill dist-pill" title="累計走行距離">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00f3ff" stroke-width="2.5">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            <span id="totalDistText">0m</span>
+          </div>
+
+          <!-- 所持コインバッジ -->
+          <div class="stat-pill coin-pill" title="所持コイン">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffea00" stroke-width="2.5">
+              <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="rgba(255,234,0,0.2)"/>
+              <circle cx="12" cy="12" r="3" fill="#ffea00"/>
+            </svg>
+            <span id="totalCoinsText">0</span>
+          </div>
+
+          <!-- アイテムショップボタン -->
+          <button id="openShopBtn" class="action-btn shop-btn">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            <span>ITEM SHOP</span>
+            <span id="equippedItemsCount" class="badge-count hidden">0</span>
+          </button>
+
+          <!-- キャラ選択ボタン -->
+          <button id="openGarageBtn" class="action-btn garage-btn">
+            <svg width="20" height="20" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8">
+              <polygon points="16,4 36,4 36,16 25,16 25,30 10,30 4,20 11,22 16,12"/>
+            </svg>
+            <span>DINO GARAGE</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="mapOverlay" class="map-overlay">
+        <div id="mapNodesLayer" class="map-nodes-layer"></div>
+        <div id="dinoMapWalker" class="dino-map-walker"></div>
+      </div>
+
+      <footer id="stageInfoPanel" class="stage-info-panel">
+        <div class="panel-left">
+          <div class="panel-header">
+            <span id="selectedStageCode" class="panel-code">WORLD 1-1</span>
+            <span id="selectedStageSpeed" class="panel-speed">SPEED: LV.1</span>
+            <span id="selectedStageBest" class="panel-best">BEST : 0m</span>
+          </div>
+          <h2 id="selectedStageName" class="panel-name">DIGITAL DESERT</h2>
+          <p id="selectedStageDesc" class="panel-desc">電子ピラミッドがそびえるネオン砂漠</p>
+        </div>
+        <button id="launchBtn" class="launch-btn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5,3 19,12 5,21" />
+          </svg>
+          <span>RUN STAGE</span>
+        </button>
+      </footer>
+
+      <!-- モーダル1：1回使い切りアイテムショップ（ITEM SHOP） -->
+      <div id="shopModal" class="modal-backdrop hidden">
+        <div class="modal-window shop-window">
+          <div class="modal-header">
+            <div>
+              <span class="modal-sub" style="color: #ffea00;">SINGLE-RUN BOOSTERS (NEXT RUN ONLY)</span>
+              <h2>ITEM SHOP</h2>
+            </div>
+            <div class="modal-right">
+              <div class="stat-pill coin-pill">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffea00" stroke-width="2.5">
+                  <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="rgba(255,234,0,0.2)"/>
+                  <circle cx="12" cy="12" r="3" fill="#ffea00"/>
+                </svg>
+                <span id="shopCoinsText">0</span>
+              </div>
+              <button id="closeShopBtn" class="close-modal-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <p class="modal-note">※購入したアイテムは次の1プレイ中のみ有効で、プレイ開始時に消費されます。</p>
+          <div id="shopGrid" class="shop-grid"></div>
+        </div>
+      </div>
+
+      <!-- モーダル2：累計距離で解放するキャラガレージ（DINO GARAGE） -->
+      <div id="garageModal" class="modal-backdrop hidden">
+        <div class="modal-window">
+          <div class="modal-header">
+            <div>
+              <span class="modal-sub">UNLOCK BY TOTAL DISTANCE</span>
+              <h2>DINO GARAGE</h2>
+            </div>
+            <div class="modal-right">
+              <div class="stat-pill dist-pill">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00f3ff" stroke-width="2.5">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+                <span id="garageDistText">0m</span>
+              </div>
+              <button id="closeGarageBtn" class="close-modal-btn">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div id="charGrid" class="char-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. フルスクリーン・ゲームプレイ画面 -->
+    <div id="playScreen" class="screen hidden">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- 上部HUD -->
+      <div class="hud-overlay">
+        <div class="hud-left">
+          <button id="abortBtn" class="abort-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>WORLD MAP</span>
+          </button>
+          <div class="stage-badge">
+            <span id="stageTitle">WORLD 1-1 : DIGITAL DESERT</span>
+          </div>
+
+          <!-- 有効中の使い切りアイテム・能力表示 -->
+          <div id="activeBuffs" class="active-buffs"></div>
+        </div>
+
+        <div class="hud-right">
+          <div class="score-box coin-hud">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffea00" stroke-width="2.5">
+              <polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/>
+            </svg>
+            <span id="runCoinsText" class="hud-value" style="color: #ffea00;">0</span>
+          </div>
+          <div class="score-box">
+            <span class="hud-label">BEST</span>
+            <span id="bestScoreText" class="hud-value sub-score">0m</span>
+          </div>
+          <div class="score-box">
+            <span class="hud-label">DIST</span>
+            <span id="scoreText" class="hud-value">0m</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PC向け操作ヒント -->
+      <div class="controls-overlay">
+        <span>[SPACE / ↑] : TRIPLE JUMP (x3) &nbsp;|&nbsp; [↓] : CROUCH</span>
+      </div>
+
+      <!-- スマホ・タッチ操作用：左右のネオン丸ボタン -->
+      <div id="mobileControls" class="mobile-controls">
+        <button id="btnCrouch" class="circle-btn left-btn" aria-label="しゃがみ">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <button id="btnJump" class="circle-btn right-btn" aria-label="ジャンプ">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="18 15 12 9 6 15"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
